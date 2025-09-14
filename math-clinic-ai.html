@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수학 클리닉 진단 시스템 - AI Enhanced</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #6B73FF 0%, #000DFF 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .progress-container {
+            margin-bottom: 30px;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #6B73FF, #000DFF);
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+        
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .section-title {
+            background: linear-gradient(135deg, #6B73FF 0%, #000DFF 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .question-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .question-number {
+            display: inline-block;
+            background: #6B73FF;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        
+        .question-text {
+            display: block;
+            color: #333;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            margin-top: 10px;
+        }
+        
+        .likert-scale {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            gap: 10px;
+        }
+        
+        .likert-option {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .likert-option input[type="radio"] {
+            display: none;
+        }
+        
+        .likert-option label {
+            display: block;
+            padding: 12px 8px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .likert-option input[type="radio"]:checked + label {
+            background: linear-gradient(135deg, #6B73FF 0%, #000DFF 100%);
+            color: white;
+            border-color: #6B73FF;
+            transform: scale(1.05);
+        }
+        
+        .likert-option label:hover {
+            border-color: #6B73FF;
+            background: rgba(107, 115, 255, 0.1);
+        }
+        
+        .scale-label {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+            word-break: keep-all;
+        }
+        
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-prev {
+            background: #e0e0e0;
+            color: #666;
+        }
+        
+        .btn-next, .btn-submit {
+            background: linear-gradient(135deg, #6B73FF 0%, #000DFF 100%);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .info-input {
+            margin-bottom: 20px;
+        }
+        
+        .info-input label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .info-input input,
+        .info-input select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .info-input input:focus,
+        .info-input select:focus {
+            outline: none;
+            border-color: #6B73FF;
+        }
+        
+        .time-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .time-input input {
+            width: 80px;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+        
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .radio-group input[type="radio"] {
+            margin-right: 5px;
+        }
+        
+        /* 결과 화면 스타일 */
+        .result-container {
+            display: none;
+        }
+        
+        .result-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .result-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .chart-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            height: 400px;
+            position: relative;
+        }
+        
+        .result-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .result-section h3 {
+            color: #6B73FF;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .score-label {
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .score-value {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .score-high {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .score-medium {
+            background: #FFC107;
+            color: white;
+        }
+        
+        .score-low {
+            background: #F44336;
+            color: white;
+        }
+        
+        .prescription-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .prescription-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #6B73FF;
+        }
+        
+        /* AI 처방 스타일 */
+        .ai-prescription {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .ai-prescription h3 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .loading-spinner {
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        .ai-prescription-content {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+            line-height: 1.8;
+        }
+        
+        .ai-prescription-content h2 {
+            color: #6B73FF;
+            font-size: 18px;
+            margin: 20px 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #6B73FF;
+        }
+        
+        .ai-prescription-content h3 {
+            color: #764ba2;
+            font-size: 16px;
+            margin: 15px 0 8px 0;
+        }
+        
+        .ai-prescription-content ul {
+            margin-left: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .ai-prescription-content li {
+            margin: 5px 0;
+        }
+        
+        .ai-prescription-content p {
+            margin: 10px 0;
+        }
+        
+        .btn-ai-refresh {
+            background: white;
+            color: #6B73FF;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: bold;
+            display: none;
+        }
+        
+        .btn-ai-refresh:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn-download {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            display: block;
+            margin: 30px auto;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 진단 화면 -->
+        <div id="testContainer">
+            <div class="header">
+                <h1>🏥 수학 클리닉 진단 검사</h1>
+                <p>여러분의 수학 학습 상태를 종합적으로 진단하여<br>
+                맞춤형 학습 처방을 제공합니다.</p>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress" id="progressBar" style="width: 0%"></div>
+                </div>
+                <div class="progress-text">
+                    <span id="currentQuestion">1</span> / <span id="totalQuestions">61</span> 문항
+                </div>
+            </div>
+            
+            <div id="questionContainer">
+                <!-- 문항이 동적으로 로드됩니다 -->
+            </div>
+            
+            <div class="navigation">
+                <button class="btn btn-prev" id="prevBtn" onclick="previousQuestion()" disabled>이전</button>
+                <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()">다음</button>
+            </div>
+        </div>
+        
+        <!-- 결과 화면 -->
+        <div id="resultContainer" class="result-container">
+            <div class="result-header">
+                <h2>📊 진단 결과</h2>
+                <p>종합적인 수학 학습 상태 분석이 완료되었습니다.</p>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="radarChart"></canvas>
+            </div>
+            
+            <div id="resultDetails">
+                <!-- 결과 상세 내용이 여기에 표시됩니다 -->
+            </div>
+            
+            <!-- AI 맞춤형 처방 섹션 -->
+            <div class="ai-prescription" id="aiPrescriptionSection">
+                <h3>🤖 AI 맞춤형 학습 처방</h3>
+                <div id="aiPrescriptionContent">
+                    <div class="loading-ai" style="text-align: center; padding: 30px;">
+                        <div class="loading-spinner"></div>
+                        <p>AI가 맞춤형 처방을 생성하고 있습니다...</p>
+                        <p style="font-size: 14px; opacity: 0.8; margin-top: 10px;">
+                            약 10-15초 소요됩니다
+                        </p>
+                    </div>
+                </div>
+                <button class="btn-ai-refresh" onclick="regenerateAIPrescription()">
+                    🔄 AI 처방 다시 생성
+                </button>
+            </div>
+            
+            <button class="btn-download" onclick="downloadReport()">📥 결과 리포트 다운로드</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== AI 연동 설정 ==========
+        const AI_CONFIG = {
+            // ⚠️ 여기에 Google Apps Script 배포 URL을 넣으세요!
+            // 예: 'https://script.google.com/macros/s/AKfycb.../exec'
+            APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzGEjp9Ia-XB0DbYpiRE6VBMgMnl074TfUGZWjGh91qPufvLU1683UP5iNJc5wdH5fBAg/exec'  // ← 이 부분을 실제 URL로 교체!
+        };
+        
+        // AI 처방 저장용 전역 변수
+        let currentDiagnosis = null;
+        let currentStudentInfo = null;
+        let aiPrescription = null;
+
+        // ========== 기존 설정 ==========
+        // 전체 문항 데이터
+        const questions = {
+            basicInfo: [
+                { id: 'grade', text: '학년', type: 'select', options: ['1학년', '2학년', '3학년'] },
+                { id: 'name', text: '이름', type: 'text' },
+                { id: 'dailyStudy', text: '하루 수학 공부 시간 (시간)', type: 'number', min: 0, max: 24 },
+                { id: 'weeklyStudy', text: '일주일 수학 공부 시간 (시간)', type: 'number', min: 0, max: 168 },
+                { id: 'selfStudy', text: '나는 학원을 다니지 않고 집에서 공부한다', type: 'boolean' },
+                { id: 'counseling', text: '수학 학습 상담 경험 횟수', type: 'number', min: 0 },
+                { id: 'advanced', text: '현재 수업보다 선행 학습을 한 상태이다', type: 'boolean' },
+                { id: 'avgScore', text: '올해 평균 수학 성적', type: 'select', 
+                  options: ['80점 이상', '60-80점', '40-60점', '20-40점', '20점 미만'] },
+                { id: 'favoriteUnit', text: '가장 좋아하는 수학 단원', type: 'select',
+                  options: ['정수와 유리수', '방정식', '함수', '통계', '도형', '모두 좋다'] }
+            ],
+            psychology: [
+                { id: 1, text: "나는 내가 푼 수학 문제의 답이 정답이라고 확신한다", category: "자신감" },
+                { id: 2, text: "나는 수학을 잘하는 학생이라고 생각한다", category: "자신감" },
+                { id: 3, text: "나는 수학을 이해하는 속도가 빠른 편이다", category: "자신감" },
+                { id: 4, text: "나는 이전에 배운 내용을 몰라서 현재 수학 공부하는데 어려움을 느낀다", category: "자신감", reverse: true },
+                { id: 5, text: "나는 앞으로 수학을 더 잘할 수 있을 것이라 생각한다", category: "자신감" },
+                { id: 6, text: "나는 수학 공식을 문제에 적용하는 것에 어려움을 느낀다", category: "자신감", reverse: true },
+                { id: 7, text: "나는 힌트나 풀이 없이 수학 문제를 풀 수 있다", category: "자신감" },
+                { id: 8, text: "나는 수학 수업 시간에 배운 내용을 이해한다", category: "자신감" },
+                { id: 9, text: "나는 복잡한 숫자를 보면 머리가 아프다", category: "불안감" },
+                { id: 10, text: "나는 수학 시험이 다가오면 왠지 불안해진다", category: "불안감" },
+                { id: 11, text: "수학은 학습량이 많다고 생각되기 때문에 불안하다", category: "불안감" },
+                { id: 12, text: "나는 수학 수업시간이 다가오면 불안하다", category: "불안감" },
+                { id: 13, text: "나는 수학 성적이 떨어질 것 같아 왠지 불안하다", category: "불안감" },
+                { id: 14, text: "나는 수학 성적이 나오지 않을 것 같아 왠지 불안하다", category: "불안감" },
+                { id: 15, text: "나는 수학 성적으로 꾸중을 듣게 될 것 같아 불안하다", category: "불안감" },
+                { id: 16, text: "나는 학원을 다니지 않으면 다른 학생들보다 수학 성적이 뒤떨어질까봐 불안하다", category: "불안감" },
+                { id: 17, text: "나는 수학이 재미있다", category: "흥미도" },
+                { id: 18, text: "나는 수학이 일상생활에서 필요한 학문이라고 생각한다", category: "흥미도" },
+                { id: 19, text: "나는 수학이 나의 인생에서 중요하다고 생각한다", category: "흥미도" },
+                { id: 20, text: "나는 수학 이야기책을 읽는 것을 좋아한다", category: "흥미도" },
+                { id: 21, text: "나는 계산 문제 푸는 것을 좋아한다", category: "흥미도" },
+                { id: 22, text: "나는 도형 문제 푸는 것을 좋아한다", category: "흥미도" },
+                { id: 23, text: "나는 수학 점수가 목표한 만큼 나오지 않더라도 수학 공부하는 것을 좋아한다", category: "흥미도" },
+                { id: 24, text: "나는 복잡한 수학 문제에 도전하는 것이 재미있다", category: "흥미도" }
+            ],
+            method: [
+                { id: 25, text: "나는 수학 공부에 방해되는 것을 스스로 조절할 수 있다", category: "자기조절" },
+                { id: 26, text: "나는 누가 시키지 않아도 스스로 수학 공부를 한다", category: "자기조절" },
+                { id: 27, text: "나는 주변의 도움(학원, 과외)없이는 스스로 수학 공부를 하려고 하지 않는다", category: "자기조절", reverse: true },
+                { id: 28, text: "나는 수학 공부를 계획한 대로 꾸준히 공부한다", category: "자기조절" },
+                { id: 29, text: "나는 수학숙제를 성실히 해간다", category: "자기조절" },
+                { id: 30, text: "나는 수학 공부하는 시간을 확보하려고 노력한다", category: "자기조절" },
+                { id: 31, text: "나는 수학 수업시간에 딴짓을 하지 않고 집중하려 노력한다", category: "자기조절" },
+                { id: 32, text: "나는 수학 공부를 해야 한다고 생각하면 바로 시작한다", category: "자기조절" },
+                { id: 33, text: "나는 수학 문제를 집중해서 푼다", category: "집중도" },
+                { id: 34, text: "나는 수학 문제를 푼 후 바르게 풀었는지 확인한다", category: "집중도" },
+                { id: 35, text: "나는 틀렸던 수학 문제는 나중에 다시 풀어본다", category: "집중도" },
+                { id: 36, text: "나는 수학 문제를 풀다 틀린 경우 잘못된 부분이 무엇인지를 찾는다", category: "집중도" },
+                { id: 37, text: "나는 수학을 공부할 때 내용을 암기하기보다 이해하려고 한다", category: "학습전략" },
+                { id: 38, text: "나는 새로운 수학 문제가 주어지면 이전에 풀어 보았던 비슷한 문제와 관련지어 생각한다", category: "학습전략" },
+                { id: 39, text: "나는 수학 공부를 할 때 같은 실수를 반복하지 않도록 노력한다", category: "학습전략" }
+            ],
+            personality: [
+                { id: 40, text: "나는 수학 문제를 풀 때, 여러 가지 방법으로 풀어본다", category: "문제해결전략" },
+                { id: 41, text: "나는 표, 그림, 보조선 등의 전략을 사용하여 수학 문제를 해결한다", category: "문제해결전략" },
+                { id: 42, text: "나는 수학 공부를 할 때, 예습이나 복습을 한다", category: "문제해결전략" },
+                { id: 43, text: "나는 수학 문제를 풀 때 주어진 조건을 잘 살펴본다", category: "문제해결전략" },
+                { id: 44, text: "나는 수학 문제를 보면 어떤 방법으로 풀어야 할지를 먼저 생각한다", category: "문제해결전략" },
+                { id: 45, text: "나는 문제풀이 위주로 수학 공부를 한다", category: "학습스타일" },
+                { id: 46, text: "나는 수학적 개념을 이해한 후에 문제를 푼다", category: "학습스타일" },
+                { id: 47, text: "나는 수학 문제를 풀 때 풀이과정을 자세하게 쓰면서 푼다", category: "학습스타일" },
+                { id: 48, text: "나는 수학 공부를 할 때 목표량을 정해놓고 한다", category: "학습스타일" },
+                { id: 49, text: "나는 수학 공부를 할 때 시간을 정해 놓고 한다", category: "학습스타일" },
+                { id: 50, text: "나는 오직 성적을 높이기 위해서 수학 공부를 한다", category: "동기부여", reverse: true },
+                { id: 51, text: "나는 부모님이나 선생님의 칭찬과 격려의 말을 들으면 수학을 더 잘할 수 있을 것이라 생각한다", category: "동기부여" },
+                { id: 52, text: "나는 친구들에게 수학을 가르쳐 주는 것을 좋아한다", category: "동기부여" },
+                { id: 53, text: "나는 수학 수업을 모둠 활동으로 하는 것이 좋다", category: "동기부여" },
+                { id: 54, text: "나는 잘 이해되지 않거나 모르는 수학 내용이 있으면 누군가에게 도움을 요청한다", category: "동기부여" }
+            ]
+        };
+
+        // 전역 변수
+        let currentSection = 'basicInfo';
+        let currentQuestionIndex = 0;
+        let totalQuestionIndex = 0;
+        let responses = {
+            basicInfo: {},
+            psychology: [],
+            method: [],
+            personality: []
+        };
+
+        const sections = ['basicInfo', 'psychology', 'method', 'personality'];
+        const sectionTitles = {
+            basicInfo: '기본 정보',
+            psychology: '제1부 - 수학학습심리',
+            method: '제2부 - 수학학습방법',
+            personality: '제3부 - 개인학습성향'
+        };
+
+        // 페이지 로드 시 첫 문항 표시
+        window.onload = function() {
+            displayQuestion();
+        };
+
+        function displayQuestion() {
+            const container = document.getElementById('questionContainer');
+            const currentSectionQuestions = questions[currentSection];
+            const question = currentSectionQuestions[currentQuestionIndex];
+            
+            let html = '';
+            
+            // 섹션 제목 표시
+            if (currentQuestionIndex === 0) {
+                html += `<div class="section-title">${sectionTitles[currentSection]}</div>`;
+            }
+            
+            if (currentSection === 'basicInfo') {
+                // 기본정보 입력 폼
+                html += `<div class="question-card">`;
+                html += `<div class="info-input">`;
+                html += `<label>${question.text}</label>`;
+                
+                if (question.type === 'text') {
+                    html += `<input type="text" id="answer" placeholder="이름을 입력하세요">`;
+                } else if (question.type === 'number') {
+                    html += `<input type="number" id="answer" min="${question.min || 0}" max="${question.max || 100}" placeholder="숫자를 입력하세요">`;
+                } else if (question.type === 'select') {
+                    html += `<select id="answer">`;
+                    html += `<option value="">선택하세요</option>`;
+                    question.options.forEach(opt => {
+                        html += `<option value="${opt}">${opt}</option>`;
+                    });
+                    html += `</select>`;
+                } else if (question.type === 'boolean') {
+                    html += `<div class="radio-group">`;
+                    html += `<label><input type="radio" name="answer" value="true"> 그렇다</label>`;
+                    html += `<label><input type="radio" name="answer" value="false"> 그렇지 않다</label>`;
+                    html += `</div>`;
+                }
+                
+                html += `</div>`;
+                html += `</div>`;
+            } else {
+                // 리커트 척도 문항
+                html += `<div class="question-card">`;
+                html += `<div>`;
+                html += `<span class="question-number">${question.id}</span>`;
+                html += `<span class="question-text">${question.text}</span>`;
+                html += `</div>`;
+                
+                html += `<div class="likert-scale">`;
+                const scaleLabels = ['전혀 아니다', '아니다', '보통이다', '그렇다', '매우 그렇다'];
+                for (let i = 1; i <= 5; i++) {
+                    html += `<div class="likert-option">`;
+                    html += `<input type="radio" name="likert" id="likert${i}" value="${i}">`;
+                    html += `<label for="likert${i}">${i}</label>`;
+                    html += `<div class="scale-label">${scaleLabels[i-1]}</div>`;
+                    html += `</div>`;
+                }
+                html += `</div>`;
+                html += `</div>`;
+            }
+            
+            container.innerHTML = html;
+            
+            // 이전 응답 복원
+            restorePreviousAnswer();
+            
+            // 진행률 업데이트
+            updateProgress();
+            
+            // 버튼 상태 업데이트
+            updateButtons();
+        }
+
+        function restorePreviousAnswer() {
+            if (currentSection === 'basicInfo') {
+                const question = questions[currentSection][currentQuestionIndex];
+                const savedAnswer = responses.basicInfo[question.id];
+                
+                if (savedAnswer !== undefined) {
+                    if (question.type === 'boolean') {
+                        const radio = document.querySelector(`input[name="answer"][value="${savedAnswer}"]`);
+                        if (radio) radio.checked = true;
+                    } else {
+                        const input = document.getElementById('answer');
+                        if (input) input.value = savedAnswer;
+                    }
+                }
+            } else {
+                const question = questions[currentSection][currentQuestionIndex];
+                const savedResponse = responses[currentSection].find(r => r.id === question.id);
+                
+                if (savedResponse) {
+                    const radio = document.querySelector(`input[name="likert"][value="${savedResponse.value}"]`);
+                    if (radio) radio.checked = true;
+                }
+            }
+        }
+
+        function updateProgress() {
+            const totalQuestions = 9 + 24 + 15 + 15; // 기본정보 + 3개 섹션
+            const currentTotal = getTotalAnsweredQuestions();
+            
+            document.getElementById('currentQuestion').textContent = currentTotal + 1;
+            document.getElementById('totalQuestions').textContent = totalQuestions;
+            
+            const progressPercent = (currentTotal / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = progressPercent + '%';
+        }
+
+        function getTotalAnsweredQuestions() {
+            let total = 0;
+            const sectionIndex = sections.indexOf(currentSection);
+            
+            // 이전 섹션들의 문항 수 더하기
+            for (let i = 0; i < sectionIndex; i++) {
+                total += questions[sections[i]].length;
+            }
+            
+            // 현재 섹션의 현재 문항까지 더하기
+            total += currentQuestionIndex;
+            
+            return total;
+        }
+
+        function updateButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            // 이전 버튼
+            if (currentSection === 'basicInfo' && currentQuestionIndex === 0) {
+                prevBtn.disabled = true;
+            } else {
+                prevBtn.disabled = false;
+            }
+            
+            // 다음/제출 버튼
+            const isLastQuestion = currentSection === 'personality' && 
+                                 currentQuestionIndex === questions.personality.length - 1;
+            
+            if (isLastQuestion) {
+                nextBtn.textContent = '제출';
+                nextBtn.className = 'btn btn-submit';
+            } else {
+                nextBtn.textContent = '다음';
+                nextBtn.className = 'btn btn-next';
+            }
+        }
+
+        function saveCurrentAnswer() {
+            if (currentSection === 'basicInfo') {
+                const question = questions[currentSection][currentQuestionIndex];
+                let answer;
+                
+                if (question.type === 'boolean') {
+                    const checked = document.querySelector('input[name="answer"]:checked');
+                    answer = checked ? checked.value === 'true' : null;
+                } else {
+                    const input = document.getElementById('answer');
+                    answer = input ? input.value : null;
+                }
+                
+                if (answer !== null && answer !== '') {
+                    responses.basicInfo[question.id] = answer;
+                    return true;
+                }
+                return false;
+            } else {
+                const selected = document.querySelector('input[name="likert"]:checked');
+                if (selected) {
+                    const question = questions[currentSection][currentQuestionIndex];
+                    const existingIndex = responses[currentSection].findIndex(r => r.id === question.id);
+                    
+                    const response = {
+                        id: question.id,
+                        value: parseInt(selected.value),
+                        category: question.category,
+                        reverse: question.reverse || false
+                    };
+                    
+                    if (existingIndex >= 0) {
+                        responses[currentSection][existingIndex] = response;
+                    } else {
+                        responses[currentSection].push(response);
+                    }
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        function nextQuestion() {
+            if (!saveCurrentAnswer()) {
+                alert('답변을 선택해주세요.');
+                return;
+            }
+            
+            const currentSectionQuestions = questions[currentSection];
+            
+            if (currentQuestionIndex < currentSectionQuestions.length - 1) {
+                currentQuestionIndex++;
+            } else {
+                // 다음 섹션으로
+                const sectionIndex = sections.indexOf(currentSection);
+                if (sectionIndex < sections.length - 1) {
+                    currentSection = sections[sectionIndex + 1];
+                    currentQuestionIndex = 0;
+                } else {
+                    // 마지막 문항 - 결과 분석
+                    showResults();
+                    return;
+                }
+            }
+            
+            displayQuestion();
+        }
+
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+            } else {
+                // 이전 섹션으로
+                const sectionIndex = sections.indexOf(currentSection);
+                if (sectionIndex > 0) {
+                    currentSection = sections[sectionIndex - 1];
+                    currentQuestionIndex = questions[currentSection].length - 1;
+                }
+            }
+            
+            displayQuestion();
+        }
+
+        function showResults() {
+            // 테스트 화면 숨기고 결과 화면 표시
+            document.getElementById('testContainer').style.display = 'none';
+            document.getElementById('resultContainer').style.display = 'block';
+            
+            // 결과 분석
+            const diagnosis = analyzeDiagnosis();
+            currentDiagnosis = diagnosis; // AI용 저장
+            currentStudentInfo = responses.basicInfo; // 학생 정보 저장
+            
+            // 차트 그리기
+            drawRadarChart(diagnosis);
+            
+            // 상세 결과 표시
+            displayDetailedResults(diagnosis);
+            
+            // AI 처방 생성 (Apps Script URL이 설정된 경우만)
+            if (AI_CONFIG.APPS_SCRIPT_URL && AI_CONFIG.APPS_SCRIPT_URL !== 'YOUR_APPS_SCRIPT_URL_HERE') {
+                document.getElementById('aiPrescriptionSection').style.display = 'block';
+                generateAIPrescription(diagnosis, currentStudentInfo);
+            }
+        }
+
+        // ========== AI 처방 관련 함수들 ==========
+        async function generateAIPrescription(diagnosis, studentInfo) {
+            const contentDiv = document.getElementById('aiPrescriptionContent');
+            
+            try {
+                // Apps Script 호출
+                const response = await fetch(AI_CONFIG.APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain',
+                    },
+                    body: JSON.stringify({
+                        action: 'generatePrescription',
+                        diagnosis: diagnosis,
+                        studentInfo: studentInfo
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('서버 응답 오류');
+                }
+                
+                const result = await response.json();
+                
+                if (result.success && result.prescription) {
+                    displayAIPrescription(result.prescription);
+                    document.querySelector('.btn-ai-refresh').style.display = 'inline-block';
+                } else {
+                    throw new Error(result.error || 'AI 처방 생성 실패');
+                }
+                
+            } catch (error) {
+                console.error('AI 처방 오류:', error);
+                
+                // 오류시 기본 처방 표시
+                displayFallbackPrescription(diagnosis);
+                document.querySelector('.btn-ai-refresh').style.display = 'inline-block';
+            }
+        }
+        
+        // AI 처방 표시
+        function displayAIPrescription(prescription) {
+            const contentDiv = document.getElementById('aiPrescriptionContent');
+            
+            // 마크다운 형식을 HTML로 변환
+            let html = prescription
+                .replace(/^# (.+)$/gm, '<h2>$1</h2>')
+                .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+                .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+                .replace(/^- (.+)$/gm, '<li>$1</li>')
+                .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/^(?!<)/, '<p>')
+                .replace(/(?!>)$/, '</p>');
+            
+            contentDiv.innerHTML = `
+                <div class="ai-prescription-content">
+                    ${html}
+                </div>
+            `;
+            
+            aiPrescription = prescription; // 저장
+        }
+        
+        // 기본 처방 (AI 실패시)
+        function displayFallbackPrescription(diagnosis) {
+            const contentDiv = document.getElementById('aiPrescriptionContent');
+            
+            let prescription = '<h2>📋 기본 학습 처방</h2>';
+            
+            // 자신감이 낮은 경우
+            if (diagnosis.psychology && diagnosis.psychology['자신감'] && diagnosis.psychology['자신감'].average < 3) {
+                prescription += `
+                    <h3>🎯 자신감 향상 프로그램</h3>
+                    <ul>
+                        <li>매일 쉬운 문제 5개로 시작하여 성공 경험 쌓기</li>
+                        <li>풀이 과정을 자세히 쓰면서 논리적 사고력 기르기</li>
+                        <li>작은 성과도 스스로 인정하고 칭찬하기</li>
+                        <li>틀린 문제도 "배움의 기회"로 긍정적으로 받아들이기</li>
+                    </ul>
+                `;
+            }
+            
+            // 불안감이 높은 경우
+            if (diagnosis.psychology && diagnosis.psychology['불안감'] && diagnosis.psychology['불안감'].average > 3) {
+                prescription += `
+                    <h3>😌 수학 불안 완화 전략</h3>
+                    <ul>
+                        <li>시험 전 심호흡 3회와 긍정적 자기암시</li>
+                        <li>매일 10분 명상이나 가벼운 스트레칭</li>
+                        <li>완벽주의보다는 "최선"을 목표로 설정</li>
+                        <li>실수를 두려워하지 않고 과정에 집중하기</li>
+                    </ul>
+                `;
+            }
+            
+            // 흥미도가 낮은 경우
+            if (diagnosis.psychology && diagnosis.psychology['흥미도'] && diagnosis.psychology['흥미도'].average < 3) {
+                prescription += `
+                    <h3>🎮 수학 흥미 증진 활동</h3>
+                    <ul>
+                        <li>실생활과 연결된 수학 문제 찾아보기</li>
+                        <li>수학 게임이나 퍼즐로 재미있게 접근</li>
+                        <li>친구와 함께 문제 풀며 경쟁하기</li>
+                        <li>유튜브에서 재미있는 수학 채널 구독</li>
+                    </ul>
+                `;
+            }
+            
+            prescription += `
+                <h3>📅 추천 일일 학습 계획</h3>
+                <ul>
+                    <li><strong>개념 학습 (15분)</strong>: 교과서나 참고서로 새로운 개념 이해</li>
+                    <li><strong>문제 풀이 (30분)</strong>: 다양한 유형의 문제 연습</li>
+                    <li><strong>오답 정리 (15분)</strong>: 틀린 문제 다시 풀고 정리</li>
+                </ul>
+                
+                <p style="margin-top: 20px; padding: 15px; background: #f0f4ff; border-radius: 8px;">
+                    <strong>💡 Tip:</strong> AI 서버 연결이 원활하지 않아 기본 처방을 제공했습니다. 
+                    위 처방을 참고하여 자신에게 맞는 학습 계획을 세워보세요!
+                </p>
+            `;
+            
+            contentDiv.innerHTML = `
+                <div class="ai-prescription-content">
+                    ${prescription}
+                </div>
+            `;
+        }
+        
+        // AI 처방 재생성
+        async function regenerateAIPrescription() {
+            const button = event.target;
+            const contentDiv = document.getElementById('aiPrescriptionContent');
+            
+            // 버튼 비활성화
+            button.disabled = true;
+            button.textContent = '⏳ 생성 중...';
+            
+            // 로딩 표시
+            contentDiv.innerHTML = `
+                <div class="loading-ai" style="text-align: center; padding: 30px;">
+                    <div class="loading-spinner"></div>
+                    <p>AI가 맞춤형 처방을 다시 생성하고 있습니다...</p>
+                </div>
+            `;
+            
+            // AI 처방 재생성
+            await generateAIPrescription(currentDiagnosis, currentStudentInfo);
+            
+            // 버튼 복원
+            button.disabled = false;
+            button.textContent = '🔄 AI 처방 다시 생성';
+        }
+
+        function analyzeDiagnosis() {
+            const scores = {
+                psychology: calculateSectionScores('psychology'),
+                method: calculateSectionScores('method'),
+                personality: calculateSectionScores('personality')
+            };
+            
+            return scores;
+        }
+
+        function calculateSectionScores(section) {
+            const sectionResponses = responses[section];
+            const categories = {};
+            
+            sectionResponses.forEach(response => {
+                if (!categories[response.category]) {
+                    categories[response.category] = {
+                        total: 0,
+                        count: 0,
+                        items: []
+                    };
+                }
+                
+                let score = response.value;
+                if (response.reverse) {
+                    score = 6 - score; // 역문항 처리
+                }
+                
+                categories[response.category].total += score;
+                categories[response.category].count++;
+                categories[response.category].items.push(score);
+            });
+            
+            // 평균 계산
+            Object.keys(categories).forEach(cat => {
+                categories[cat].average = categories[cat].total / categories[cat].count;
+            });
+            
+            return categories;
+        }
+
+        function drawRadarChart(diagnosis) {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            
+            const labels = [];
+            const data = [];
+            
+            // 모든 카테고리 수집
+            Object.keys(diagnosis).forEach(section => {
+                Object.keys(diagnosis[section]).forEach(category => {
+                    labels.push(category);
+                    data.push(diagnosis[section][category].average);
+                });
+            });
+            
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '나의 수학 학습 역량',
+                        data: data,
+                        backgroundColor: 'rgba(107, 115, 255, 0.2)',
+                        borderColor: 'rgba(107, 115, 255, 1)',
+                        pointBackgroundColor: 'rgba(107, 115, 255, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(107, 115, 255, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scale: {
+                        ticks: {
+                            beginAtZero: true,
+                            max: 5,
+                            stepSize: 1
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: '수학 학습 역량 종합 분석'
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayDetailedResults(diagnosis) {
+            const container = document.getElementById('resultDetails');
+            let html = '';
+            
+            // 학습심리 결과
+            html += `<div class="result-section">`;
+            html += `<h3>📊 학습심리 분석</h3>`;
+            Object.keys(diagnosis.psychology).forEach(cat => {
+                const score = diagnosis.psychology[cat].average;
+                const level = getLevel(cat, score);
+                html += `<div class="score-item">`;
+                html += `<span class="score-label">${cat}</span>`;
+                html += `<span class="score-value ${getScoreClass(score)}">${level}</span>`;
+                html += `</div>`;
+            });
+            html += `</div>`;
+            
+            // 학습방법 결과
+            html += `<div class="result-section">`;
+            html += `<h3>📚 학습방법 분석</h3>`;
+            Object.keys(diagnosis.method).forEach(cat => {
+                const score = diagnosis.method[cat].average;
+                const level = getLevel(cat, score);
+                html += `<div class="score-item">`;
+                html += `<span class="score-label">${cat}</span>`;
+                html += `<span class="score-value ${getScoreClass(score)}">${level}</span>`;
+                html += `</div>`;
+            });
+            html += `</div>`;
+            
+            // 개인성향 결과
+            html += `<div class="result-section">`;
+            html += `<h3>🎯 개인성향 분석</h3>`;
+            Object.keys(diagnosis.personality).forEach(cat => {
+                const score = diagnosis.personality[cat].average;
+                const level = getLevel(cat, score);
+                html += `<div class="score-item">`;
+                html += `<span class="score-label">${cat}</span>`;
+                html += `<span class="score-value ${getScoreClass(score)}">${level}</span>`;
+                html += `</div>`;
+            });
+            html += `</div>`;
+            
+            // 맞춤 처방
+            html += `<div class="prescription-box">`;
+            html += `<h3>💊 맞춤형 학습 처방</h3>`;
+            html += generatePrescription(diagnosis);
+            html += `</div>`;
+            
+            container.innerHTML = html;
+        }
+
+        function getLevel(category, score) {
+            if (category === '불안감') {
+                // 불안감은 낮을수록 좋음
+                if (score <= 2) return '매우 낮음 (우수)';
+                if (score <= 2.5) return '낮음 (양호)';
+                if (score <= 3.5) return '보통';
+                if (score <= 4) return '높음 (주의)';
+                return '매우 높음 (위험)';
+            } else {
+                if (score >= 4) return '매우 높음';
+                if (score >= 3.5) return '높음';
+                if (score >= 2.5) return '보통';
+                if (score >= 2) return '낮음';
+                return '매우 낮음';
+            }
+        }
+
+        function getScoreClass(score) {
+            if (score >= 3.5) return 'score-high';
+            if (score >= 2.5) return 'score-medium';
+            return 'score-low';
+        }
+
+        function generatePrescription(diagnosis) {
+            let prescriptions = [];
+            
+            // 자신감이 낮은 경우
+            if (diagnosis.psychology['자신감'] && diagnosis.psychology['자신감'].average < 3) {
+                prescriptions.push({
+                    title: '자신감 향상 프로그램',
+                    content: '매일 작은 성공 경험 쌓기: 쉬운 문제부터 시작하여 점진적으로 난이도를 높여가세요.'
+                });
+            }
+            
+            // 불안감이 높은 경우
+            if (diagnosis.psychology['불안감'] && diagnosis.psychology['불안감'].average > 3) {
+                prescriptions.push({
+                    title: '수학 불안 완화 훈련',
+                    content: '시험 전 심호흡과 긍정적 자기 암시를 통해 불안을 조절하세요. 규칙적인 학습 습관으로 예측 가능성을 높이세요.'
+                });
+            }
+            
+            // 흥미도가 낮은 경우
+            if (diagnosis.psychology['흥미도'] && diagnosis.psychology['흥미도'].average < 3) {
+                prescriptions.push({
+                    title: '수학 흥미 증진 활동',
+                    content: '실생활과 연결된 수학 문제를 찾아보고, 수학 게임이나 퍼즐을 활용해보세요.'
+                });
+            }
+            
+            // 자기조절이 낮은 경우
+            if (diagnosis.method['자기조절'] && diagnosis.method['자기조절'].average < 3) {
+                prescriptions.push({
+                    title: '자기주도 학습 능력 강화',
+                    content: '매일 정해진 시간에 30분씩 수학 공부하는 습관을 만들어보세요. 작은 목표부터 시작하세요.'
+                });
+            }
+            
+            // 학습전략이 부족한 경우
+            if (diagnosis.method['학습전략'] && diagnosis.method['학습전략'].average < 3) {
+                prescriptions.push({
+                    title: '효과적인 학습 전략 개발',
+                    content: '개념 이해 → 예제 풀이 → 유사 문제 연습의 3단계 학습법을 적용해보세요.'
+                });
+            }
+            
+            let html = '';
+            prescriptions.forEach(p => {
+                html += `<div class="prescription-item">`;
+                html += `<h4>${p.title}</h4>`;
+                html += `<p>${p.content}</p>`;
+                html += `</div>`;
+            });
+            
+            if (prescriptions.length === 0) {
+                html += `<div class="prescription-item">`;
+                html += `<h4>전반적으로 양호한 상태입니다!</h4>`;
+                html += `<p>현재의 학습 패턴을 유지하면서 꾸준히 노력하세요.</p>`;
+                html += `</div>`;
+            }
+            
+            return html;
+        }
+
+        function downloadReport() {
+            // 간단한 텍스트 리포트 생성
+            let report = '=== 수학 클리닉 진단 결과 ===\n\n';
+            report += `이름: ${responses.basicInfo.name || '미입력'}\n`;
+            report += `학년: ${responses.basicInfo.grade || '미입력'}\n`;
+            report += `진단일: ${new Date().toLocaleDateString()}\n\n`;
+            
+            const diagnosis = analyzeDiagnosis();
+            
+            report += '【학습심리 분석】\n';
+            Object.keys(diagnosis.psychology).forEach(cat => {
+                const score = diagnosis.psychology[cat].average;
+                report += `${cat}: ${getLevel(cat, score)} (${score.toFixed(2)}/5.0)\n`;
+            });
+            
+            report += '\n【학습방법 분석】\n';
+            Object.keys(diagnosis.method).forEach(cat => {
+                const score = diagnosis.method[cat].average;
+                report += `${cat}: ${getLevel(cat, score)} (${score.toFixed(2)}/5.0)\n`;
+            });
+            
+            report += '\n【개인성향 분석】\n';
+            Object.keys(diagnosis.personality).forEach(cat => {
+                const score = diagnosis.personality[cat].average;
+                report += `${cat}: ${getLevel(cat, score)} (${score.toFixed(2)}/5.0)\n`;
+            });
+            
+            // AI 처방 추가 (있는 경우)
+            if (aiPrescription) {
+                report += '\n\n【AI 맞춤형 학습 처방】\n';
+                report += '=' .repeat(50) + '\n';
+                // HTML 태그 제거
+                const cleanPrescription = aiPrescription
+                    .replace(/<[^>]*>/g, '')
+                    .replace(/&nbsp;/g, ' ')
+                    .replace(/&lt;/g, '<')
+                    .replace(/&gt;/g, '>')
+                    .replace(/&amp;/g, '&');
+                report += cleanPrescription;
+            }
+            
+            // 텍스트 파일로 다운로드
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `수학클리닉_진단결과_${responses.basicInfo.name || '학생'}_${new Date().toISOString().split('T')[0]}.txt`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
